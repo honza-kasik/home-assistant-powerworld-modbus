@@ -449,3 +449,28 @@ Sloupec **Zápis v balíčku** uvádí hodnoty zadávané v servisním UI. Poml�
 | `0x800C.5` | Protimrazová ochrana 1. stupně | Čtení |
 | `0x800D.5` | Er 66 DC ventilátor 2 | Čtení |
 | `0x800D.6` | Er 64 DC ventilátor 1 | Čtení |
+
+Hodnota slova je součtem hodnot aktivních bitů: bit 0 = 1, bit 1 = 2, bit 2 = 4, bit 3 = 8, bit 4 = 16, bit 5 = 32, bit 6 = 64, bit 7 = 128. Například `0x800C = 32` znamená aktivní bit 5, tedy protimrazovou ochranu 1. stupně. Bity protimrazové ochrany v `0x800C` označují aktivní ochranný stav, protokol je neuvádí jako kód Er. Při protimrazové ochraně 2. stupně návod uvádí vynucené zapnutí elektrického ohřevu, stejně jako při odmrazování. [Návod k čerpadlu, s. 50](podklady/POWER-WORLD-R32-EVI-FULL-INVERTER-Heat-Pump-Manual.pdf)
+
+### Porucha měniče
+
+Protokol u `0x801F` a `0x8020` uvádí jen „Inverter fault low 8-bit“ a „high 8-bit“ s poznámkou „Report the corresponding failure When all are 0xff“. Rozpis bitů v protokolu není.
+
+Návod k čerpadlu popisuje podrobné kódy poruchy **Er 20** (porucha modulu měniče). Kódy 1–128 tvoří první skupinu, 257–384 druhou, která se zobrazí jen bez aktivní poruchy z první skupiny. Při více poruchách ve stejné skupině panel zobrazí jejich součet, například 16 + 32 = 48. [Návod k čerpadlu, s. 40](podklady/POWER-WORLD-R32-EVI-FULL-INVERTER-Heat-Pump-Manual.pdf)
+
+Struktura odpovídá dvěma bajtům měniče: první skupina hodnotám bitů 0–7, druhá 256 + hodnotě bitu. **Přiřazení dolního bajtu k první skupině a horního bajtu k druhé je odvozené z této shody, na jednotce nebylo ověřené.** Význam hodnoty `0xFF` ve všech bitech protokol blíže nevysvětluje.
+
+| Bit | Kód 1. skupiny | Porucha | Kód 2. skupiny | Porucha |
+| --- | --- | --- | --- | --- |
+| 0 | 1 | Nadproud IPM modulu | 257 | Komunikace – měnič nepřijímá povely řídicí desky |
+| 1 | 2 | Ztráta synchronizace kompresoru | 258 | Výpadek fáze napájení (třífázový modul) |
+| 2 | 4 | Rezerva | 260 | Nadproud na vstupu, nesymetrie fází (třífázový modul) |
+| 3 | 8 | Chybějící fáze na výstupu ke kompresoru | 264 | Nízké napájecí napětí |
+| 4 | 16 | Nízké napětí DC meziobvodu | 272 | Vysoký tlak kompresoru (rezerva) |
+| 5 | 32 | Vysoké napětí DC meziobvodu | 288 | Přehřátí IPM modulu |
+| 6 | 64 | Přehřátí chladiče | 320 | Příliš vysoký špičkový proud kompresoru |
+| 7 | 128 | Chyba čidla teploty chladiče | 384 | Přehřátí PFC modulu |
+
+### Kódy bez bitu v mapě
+
+Návod uvádí také kódy, pro které mapa PW58332 nemá bit: Er 04 (protimrazová ochrana v zimě), Er 09 (komunikace s ovladačem), Er 10 (komunikace s modulem měniče), Er 20 (porucha modulu měniče, podrobnosti výše), Er 26 (čidlo teploty chladiče), Er 34 (přehřátí modulu měniče), Er 62 a Er 63 (čidla ekonomizéru), Er 68 (vysokotlaký spínač) a Er 70 (ochrana proti vysokému tlaku). Zda se projevují v jiných registrech, není ověřené.
